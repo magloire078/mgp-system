@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper to check if user is admin (simplified for demo)
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    match /complaints/{complaintId} {
+      // Public can create complaints
+      allow create: if true;
+      
+      // Only admins can list and read complaints
+      // IMPORTANT: In a real app, VBG complaints should have even stricter access
+      allow read, list: if isAdmin();
+      
+      // Only admins can update status or notes
+      allow update: if isAdmin();
+    }
+  }
+}
