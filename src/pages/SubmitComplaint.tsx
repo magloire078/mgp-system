@@ -22,6 +22,7 @@ export const SubmitComplaint = () => {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [trackingId, setTrackingId] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +37,7 @@ export const SubmitComplaint = () => {
         voiceUrl = await getDownloadURL(audioRef);
       }
 
-      await addDoc(collection(db, 'complaints'), {
+      const docRef = await addDoc(collection(db, 'complaints'), {
         projectId,
         location,
         category,
@@ -51,6 +52,7 @@ export const SubmitComplaint = () => {
         updatedAt: serverTimestamp(),
       });
 
+      setTrackingId(docRef.id);
       setSubmitted(true);
     } catch (err) {
       console.error("Submission error:", err);
@@ -68,9 +70,17 @@ export const SubmitComplaint = () => {
             <ShieldCheck size={48} />
           </div>
           <h2 className="text-2xl font-bold mb-4">Merci pour votre signalement</h2>
-          <p className="text-slate-400 mb-8">
+          <p className="text-slate-400 mb-4">
             Votre plainte a été enregistrée avec succès. Nos équipes vont l'étudier en toute confidentialité.
           </p>
+          
+          <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-4 mb-8">
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-1">Votre N° de Suivi</p>
+            <p className="text-2xl font-mono text-indigo-400 font-bold tracking-tighter">
+              {trackingId.slice(-8).toUpperCase()}
+            </p>
+          </div>
+
           <button 
             onClick={() => window.location.reload()}
             className="button-primary w-full"

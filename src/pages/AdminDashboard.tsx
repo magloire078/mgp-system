@@ -30,6 +30,8 @@ export const AdminDashboard = () => {
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'VBG' | 'ORDINARY' | 'WORKER'>('ALL');
   const [loading, setLoading] = useState(true);
+  const [newNote, setNewNote] = useState('');
+  const [isAddingNote, setIsAddingNote] = useState(false);
 
   useEffect(() => {
     const q = query(collection(db, 'complaints'), orderBy('createdAt', 'desc'));
@@ -52,6 +54,34 @@ export const AdminDashboard = () => {
       }
     } catch (err) {
       console.error("Error updating status:", err);
+    }
+  };
+
+  const addNote = async () => {
+    if (!selectedComplaint?.id || !newNote.trim()) return;
+    
+    setIsAddingNote(true);
+    try {
+      const note = {
+        authorId: 'admin', // In real app, get from auth
+        authorName: 'Administration',
+        text: newNote.trim(),
+        createdAt: new Date()
+      };
+
+      const updatedNotes = [...(selectedComplaint.notes || []), note];
+      
+      await updateDoc(doc(db, 'complaints', selectedComplaint.id), {
+        notes: updatedNotes,
+        updatedAt: new Date()
+      });
+
+      setNewNote('');
+      setSelectedComplaint(prev => prev ? { ...prev, notes: updatedNotes } : null);
+    } catch (err) {
+      console.error("Error adding note:", err);
+    } finally {
+      setIsAddingNote(false);
     }
   };
 
@@ -213,9 +243,43 @@ export const AdminDashboard = () => {
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-white/5">
-                  <button className="button-primary w-full opacity-50 cursor-not-allowed">
-                    Ajouter un commentaire de suivi (Bientôt)
-                  </button>
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <MessageSquare size={14} /> Suivi et Commentaires
+                  </h4>
+                  
+                  <div className="space-y-4 mb-6 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                    {selectedComplaint.notes && selectedComplaint.notes.length > 0 ? (
+                      selectedComplaint.notes.map((note, idx) => (
+                        <div key={idx} className="bg-white/5 p-3 rounded-lg border border-white/5 text-xs">
+                          <div className="flex justify-between mb-1">
+                            <span className="font-bold text-indigo-400">{note.authorName}</span>
+                            <span className="text-slate-500">{(note.createdAt as any).toDate?.().toLocaleString() || new Date(note.createdAt as any).toLocaleString()}</span>
+                          </div>
+                          <p className="text-slate-300">{note.text}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-slate-500 text-xs italic">Aucun commentaire pour le moment.</p>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input 
+                      type="text"
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Ajouter une note de suivi..."
+                      className="input-field flex-1 py-2 text-sm"
+                      onKeyPress={(e) => e.key === 'Enter' && addNote()}
+                    />
+                    <button 
+                      onClick={addNote}
+                      disabled={isAddingNote || !newNote.trim()}
+                      className="button-primary px-4 py-2"
+                    >
+                      {isAddingNote ? '...' : 'Ajouter'}
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             ) : (
