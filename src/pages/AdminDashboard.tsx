@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { db } from '../firebase/config';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
-import type { Complaint, ComplaintStatus } from '../types';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, Timestamp } from 'firebase/firestore';
+import type { Complaint, ComplaintStatus, ComplaintNote } from '../types';
 import { 
   Filter, 
   Search, 
@@ -47,7 +47,7 @@ export const AdminDashboard = () => {
     try {
       await updateDoc(doc(db, 'complaints', id), {
         status: newStatus,
-        updatedAt: new Date()
+        updatedAt: Timestamp.now()
       });
       if (selectedComplaint?.id === id) {
         setSelectedComplaint(prev => prev ? { ...prev, status: newStatus } : null);
@@ -62,18 +62,18 @@ export const AdminDashboard = () => {
     
     setIsAddingNote(true);
     try {
-      const note = {
+      const note: ComplaintNote = {
         authorId: 'admin', // In real app, get from auth
         authorName: 'Administration',
         text: newNote.trim(),
-        createdAt: new Date()
+        createdAt: Timestamp.now()
       };
 
       const updatedNotes = [...(selectedComplaint.notes || []), note];
       
       await updateDoc(doc(db, 'complaints', selectedComplaint.id), {
         notes: updatedNotes,
-        updatedAt: new Date()
+        updatedAt: Timestamp.now()
       });
 
       setNewNote('');
